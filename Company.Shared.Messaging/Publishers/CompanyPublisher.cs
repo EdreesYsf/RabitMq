@@ -30,6 +30,7 @@ public class CompanyPublisher : ICompanyPublisher
     public async Task PublishAsync<T>(
         MessageEnvelope<T> envelope,
         byte? priority = null,
+        TimeSpan? delay = null,
         CancellationToken cancellationToken = default)
         where T : class
     {
@@ -37,20 +38,21 @@ public class CompanyPublisher : ICompanyPublisher
 
         await _publishEndpoint.Publish(envelope, ctx =>
         {
-            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority);
+            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority, delay);
         }, cancellationToken);
     }
 
     public async Task PublishDynamicAsync(
         MessageEnvelope<JsonElement> envelope,
         byte? priority = null,
+        TimeSpan? delay = null,
         CancellationToken cancellationToken = default)
     {
         NormalizeEnvelope(envelope);
 
         await _publishEndpoint.Publish(envelope, ctx =>
         {
-            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority);
+            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority, delay);
         }, cancellationToken);
     }
 
@@ -59,6 +61,7 @@ public class CompanyPublisher : ICompanyPublisher
      string exchangeName,
      string routingKey, 
      byte? priority = null,
+     TimeSpan? delay = null,
      MessagingExchangeType? exchangeType = MessagingExchangeType.Direct,
      CancellationToken cancellationToken = default)
      where T : class
@@ -80,7 +83,7 @@ public class CompanyPublisher : ICompanyPublisher
         await endpoint.Send(envelope, ctx =>
         {
             ctx.SetRoutingKey(routingKey);
-            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority);
+            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority, delay);
         }, cancellationToken);
     }
 
@@ -88,6 +91,7 @@ public class CompanyPublisher : ICompanyPublisher
         string queueName,
         MessageEnvelope<T> envelope,
         byte? priority = null,
+        TimeSpan? delay = null,
         CancellationToken cancellationToken = default)
         where T : class
     {
@@ -96,7 +100,7 @@ public class CompanyPublisher : ICompanyPublisher
 
         await endpoint.Send(envelope, ctx =>
         {
-            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority);
+            ConfigureSendContext(ctx, envelope, priority, _options.MaxPriority, delay);
         }, cancellationToken);
     }
 
@@ -132,17 +136,24 @@ public class CompanyPublisher : ICompanyPublisher
         SendContext context,
         MessageEnvelope<T> envelope,
         byte? priority,
-        byte? maxPriority)
+        byte? maxPriority,
+        TimeSpan? delay)
     {
         if (!string.IsNullOrWhiteSpace(envelope.CorrelationId) &&
             Guid.TryParse(envelope.CorrelationId, out var corrId))
         {
             context.CorrelationId = corrId;
         }
-
+        ApplyDelay(context, delay);
         ApplyPriority(context, priority, maxPriority);
     }
+    private static void ApplyDelay(SendContext context, TimeSpan? delay)
+    {
+        if (!delay.HasValue || delay.Value <= TimeSpan.Zero)
+            return;
 
+        context.Delay = delay.Value;
+    }
     private static void ApplyPriority(SendContext context, byte? priority, byte? maxPriority)
     {
         if (!priority.HasValue)

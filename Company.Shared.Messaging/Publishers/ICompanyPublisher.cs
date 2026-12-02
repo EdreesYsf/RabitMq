@@ -14,12 +14,14 @@ namespace Company.Shared.Messaging.Publishers
         Task PublishAsync<T>(
             MessageEnvelope<T> envelope,
             byte? priority = null,
+            TimeSpan? delay = null,
             CancellationToken cancellationToken = default)
             where T : class;
 
         Task PublishDynamicAsync(
             MessageEnvelope<JsonElement> envelope,
             byte? priority = null,
+            TimeSpan? delay = null,
             CancellationToken cancellationToken = default);
 
         Task SendAsync<T>(
@@ -27,6 +29,7 @@ namespace Company.Shared.Messaging.Publishers
             string exchangeName,
             string routingKey,
             byte? priority = null,
+                 TimeSpan? delay = null,
               MessagingExchangeType? exchangeType = MessagingExchangeType.Direct,
             CancellationToken cancellationToken = default)
             where T : class;
@@ -35,6 +38,7 @@ namespace Company.Shared.Messaging.Publishers
             string queueName,
             MessageEnvelope<T> envelope,
             byte? priority = null,
+            TimeSpan? delay = null,
             CancellationToken cancellationToken = default)
             where T : class;
     }

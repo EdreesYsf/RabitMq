@@ -27,7 +27,7 @@ namespace LibTest.Controllers
 
             // 1. «· ÊÃÌÂ ≈·Ï «”„ «·ÿ«»Ê— «·„Œ’’ ··‹ Consumer (ÊÂÊ TestMessage)
             await _publisher.SendToQueueAsync("notification-orders-queue",
-                  envelope, 10, cancellationToken);
+                  envelope, 10,cancellationToken: cancellationToken);
 
 
             return Ok(new { Status = "Message sent successfully", TraceId = envelope.CorrelationId });
