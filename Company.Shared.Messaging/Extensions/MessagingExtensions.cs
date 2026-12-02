@@ -53,7 +53,7 @@ public static class MessagingExtensions
                     h.Username(username);
                     h.Password(password);
                 });
-
+                cfg.UseDelayedMessageScheduler();
                 cfg.ConfigureEndpoints(context);
             });
         });
